@@ -24,6 +24,11 @@ class TradingApp {
         document.getElementById('submitBtn').addEventListener('click', () => this.submitModel());
         document.getElementById('refreshBtn').addEventListener('click', () => this.refresh());
 
+        // Trading mode change handler
+        document.getElementById('tradingMode').addEventListener('change', (e) => {
+            this.toggleRealTradingConfig(e.target.value);
+        });
+
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', (e) => this.switchTab(e.target.dataset.tab));
         });
@@ -45,24 +50,39 @@ class TradingApp {
 
     renderModels(models) {
         const container = document.getElementById('modelList');
-        
+
         if (models.length === 0) {
             container.innerHTML = '<div class="empty-state">暂无模型</div>';
             return;
         }
 
-        container.innerHTML = models.map(model => `
-            <div class="model-item ${model.id === this.currentModelId ? 'active' : ''}" 
-                 onclick="app.selectModel(${model.id})">
-                <div class="model-name">${model.name}</div>
-                <div class="model-info">
-                    <span>${model.model_name}</span>
-                    <span class="model-delete" onclick="event.stopPropagation(); app.deleteModel(${model.id})">
-                        <i class="bi bi-trash"></i>
-                    </span>
+        container.innerHTML = models.map(model => {
+            const tradingMode = model.trading_mode || 'simulation';
+            const modeClass = tradingMode === 'real' ? 'mode-real' : 'mode-simulation';
+            const modeText = tradingMode === 'real' ? '真实' : '模拟';
+
+            return `
+                <div class="model-item ${model.id === this.currentModelId ? 'active' : ''}"
+                     onclick="app.selectModel(${model.id})">
+                    <div class="model-name">
+                        ${model.name}
+                        <span class="model-trading-mode ${modeClass}">${modeText}</span>
+                    </div>
+                    <div class="model-info">
+                        <span>${model.model_name}</span>
+                        <span class="model-delete" onclick="event.stopPropagation(); app.deleteModel(${model.id})">
+                            <i class="bi bi-trash"></i>
+                        </span>
+                    </div>
+                    ${tradingMode === 'real' ? `
+                        <div class="exchange-status">
+                            <span class="status-dot ${model.trading_enabled ? 'status-connected' : 'status-disconnected'}"></span>
+                            ${model.exchange_name || 'Unknown'} - ${model.trading_enabled ? '已启用' : '未启用'}
+                        </div>
+                    ` : ''}
                 </div>
-            </div>
-        `).join('');
+            `;
+        }).join('');
     }
 
     async selectModel(modelId) {
@@ -335,14 +355,44 @@ class TradingApp {
     }
 
     async submitModel() {
+        const tradingMode = document.getElementById('tradingMode').value;
+
         const data = {
             name: document.getElementById('modelName').value,
             api_key: document.getElementById('apiKey').value,
             api_url: document.getElementById('apiUrl').value,
             model_name: document.getElementById('modelIdentifier').value,
-            initial_capital: parseFloat(document.getElementById('initialCapital').value)
+            initial_capital: parseFloat(document.getElementById('initialCapital').value),
+            trading_mode: tradingMode
         };
 
+        // Add real trading fields if selected
+        if (tradingMode === 'real') {
+            data.exchange_name = document.getElementById('exchangeName').value;
+            data.exchange_api_key = document.getElementById('exchangeApiKey').value;
+            data.exchange_api_secret = document.getElementById('exchangeApiSecret').value;
+            data.max_trade_amount = parseFloat(document.getElementById('maxTradeAmount').value) || 1000;
+            data.trading_enabled = document.getElementById('tradingEnabled').checked;
+
+            // Validate real trading fields
+            if (!data.exchange_name) {
+                alert('请选择交易所');
+                return;
+            }
+            if (!data.exchange_api_key || !data.exchange_api_secret) {
+                alert('请填写交易所API密钥信息');
+                return;
+            }
+            if (!data.trading_enabled) {
+                alert('请启用真实交易选项');
+                return;
+            }
+            if (!confirm('⚠️ 您正在配置真实交易模式！\n\n请确保：\n1. API密钥正确且有交易权限\n2. 已在测试网验证过\n3. 交易金额设置合理\n\n是否继续？')) {
+                return;
+            }
+        }
+
+        // Validate basic fields
         if (!data.name || !data.api_key || !data.api_url || !data.model_name) {
             alert('请填写所有必填字段');
             return;
@@ -385,12 +435,28 @@ class TradingApp {
         }
     }
 
+    toggleRealTradingConfig(mode) {
+        const realConfig = document.getElementById('realTradingConfig');
+        if (mode === 'real') {
+            realConfig.style.display = 'block';
+        } else {
+            realConfig.style.display = 'none';
+        }
+    }
+
     clearForm() {
         document.getElementById('modelName').value = '';
         document.getElementById('apiKey').value = '';
         document.getElementById('apiUrl').value = '';
         document.getElementById('modelIdentifier').value = '';
         document.getElementById('initialCapital').value = '100000';
+        document.getElementById('tradingMode').value = 'simulation';
+        document.getElementById('exchangeName').value = '';
+        document.getElementById('exchangeApiKey').value = '';
+        document.getElementById('exchangeApiSecret').value = '';
+        document.getElementById('maxTradeAmount').value = '1000';
+        document.getElementById('tradingEnabled').checked = false;
+        this.toggleRealTradingConfig('simulation');
     }
 
     async refresh() {

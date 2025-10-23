@@ -29,12 +29,27 @@ def get_models():
 @app.route('/api/models', methods=['POST'])
 def add_model():
     data = request.json
+
+    # Extract trading configuration
+    trading_mode = data.get('trading_mode', 'simulation')
+    exchange_name = data.get('exchange_name') if trading_mode == 'real' else None
+    exchange_api_key = data.get('exchange_api_key') if trading_mode == 'real' else None
+    exchange_api_secret = data.get('exchange_api_secret') if trading_mode == 'real' else None
+    trading_enabled = data.get('trading_enabled', False) if trading_mode == 'real' else False
+    max_trade_amount = float(data.get('max_trade_amount', 1000)) if trading_mode == 'real' else 1000
+
     model_id = db.add_model(
         name=data['name'],
         api_key=data['api_key'],
         api_url=data['api_url'],
         model_name=data['model_name'],
-        initial_capital=float(data.get('initial_capital', 100000))
+        initial_capital=float(data.get('initial_capital', 100000)),
+        trading_mode=trading_mode,
+        exchange_name=exchange_name,
+        exchange_api_key=exchange_api_key,
+        exchange_api_secret=exchange_api_secret,
+        trading_enabled=trading_enabled,
+        max_trade_amount=max_trade_amount
     )
     
     try:

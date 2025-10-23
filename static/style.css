@@ -615,6 +615,119 @@ body {
     }
 }
 
+/* Form Section Styles */
+.form-section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-1);
+}
+
+.form-section h4 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-1);
+    margin-bottom: 16px;
+}
+
+.form-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.form-hint.warning {
+    color: var(--warning);
+}
+
+/* Checkbox Styles */
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-1);
+}
+
+.checkbox-label input[type="checkbox"] {
+    display: none;
+}
+
+.checkmark {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border-2);
+    border-radius: 3px;
+    margin-right: 8px;
+    position: relative;
+    transition: all 0.2s;
+}
+
+.checkbox-label input[type="checkbox"]:checked + .checkmark {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+
+.checkbox-label input[type="checkbox"]:checked + .checkmark::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 5px;
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+/* Trading Mode Indicator */
+.model-trading-mode {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-left: 8px;
+}
+
+.mode-simulation {
+    background-color: var(--info);
+    color: white;
+}
+
+.mode-real {
+    background-color: var(--danger);
+    color: white;
+}
+
+/* Exchange Status */
+.exchange-status {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-3);
+    margin-top: 4px;
+}
+
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 4px;
+}
+
+.status-connected {
+    background-color: var(--success);
+}
+
+.status-disconnected {
+    background-color: var(--danger);
+}
+
+.status-pending {
+    background-color: var(--warning);
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar {
     width: 8px;

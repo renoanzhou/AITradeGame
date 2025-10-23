@@ -30,6 +30,12 @@ class Database:
                 api_url TEXT NOT NULL,
                 model_name TEXT NOT NULL,
                 initial_capital REAL DEFAULT 10000,
+                trading_mode TEXT DEFAULT 'simulation',
+                exchange_name TEXT,
+                exchange_api_key TEXT,
+                exchange_api_secret TEXT,
+                trading_enabled BOOLEAN DEFAULT 0,
+                max_trade_amount REAL DEFAULT 1000,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         ''')
@@ -92,21 +98,48 @@ class Database:
                 FOREIGN KEY (model_id) REFERENCES models(id)
             )
         ''')
-        
+
+        # Exchange trades table for real trading
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS exchange_trades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                model_id INTEGER NOT NULL,
+                exchange_name TEXT NOT NULL,
+                exchange_order_id TEXT,
+                coin TEXT NOT NULL,
+                side TEXT NOT NULL,
+                quantity REAL NOT NULL,
+                price REAL NOT NULL,
+                executed_price REAL,
+                status TEXT DEFAULT 'pending',
+                error_message TEXT,
+                timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                executed_at TIMESTAMP,
+                FOREIGN KEY (model_id) REFERENCES models(id)
+            )
+        ''')
+
         conn.commit()
         conn.close()
     
     # ============ Model Management ============
     
-    def add_model(self, name: str, api_key: str, api_url: str, 
-                   model_name: str, initial_capital: float = 10000) -> int:
+    def add_model(self, name: str, api_key: str, api_url: str,
+                   model_name: str, initial_capital: float = 10000,
+                   trading_mode: str = 'simulation', exchange_name: str = None,
+                   exchange_api_key: str = None, exchange_api_secret: str = None,
+                   trading_enabled: bool = False, max_trade_amount: float = 1000) -> int:
         """Add new trading model"""
         conn = self.get_connection()
         cursor = conn.cursor()
         cursor.execute('''
-            INSERT INTO models (name, api_key, api_url, model_name, initial_capital)
-            VALUES (?, ?, ?, ?, ?)
-        ''', (name, api_key, api_url, model_name, initial_capital))
+            INSERT INTO models (name, api_key, api_url, model_name, initial_capital,
+                              trading_mode, exchange_name, exchange_api_key,
+                              exchange_api_secret, trading_enabled, max_trade_amount)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (name, api_key, api_url, model_name, initial_capital,
+              trading_mode, exchange_name, exchange_api_key, exchange_api_secret,
+              trading_enabled, max_trade_amount))
         model_id = cursor.lastrowid
         conn.commit()
         conn.close()
@@ -329,3 +362,61 @@ class Database:
         conn.close()
         return [dict(row) for row in rows]
 
+    # ============ Exchange Trades Management ============
+
+    def add_exchange_trade(self, model_id: int, exchange_name: str, coin: str,
+                          side: str, quantity: float, price: float,
+                          exchange_order_id: str = None) -> int:
+        """Add exchange trade record"""
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        cursor.execute('''
+            INSERT INTO exchange_trades (model_id, exchange_name, exchange_order_id,
+                                       coin, side, quantity, price)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ''', (model_id, exchange_name, exchange_order_id, coin, side, quantity, price))
+        trade_id = cursor.lastrowid
+        conn.commit()
+        conn.close()
+        return trade_id
+
+    def update_exchange_trade_status(self, trade_id: int, status: str,
+                                    executed_price: float = None,
+                                    error_message: str = None):
+        """Update exchange trade status"""
+        conn = self.get_connection()
+        cursor = conn.cursor()
+
+        update_fields = ['status = ?']
+        params = [status]
+
+        if executed_price is not None:
+            update_fields.append('executed_price = ?')
+            params.append(executed_price)
+            update_fields.append('executed_at = CURRENT_TIMESTAMP')
+
+        if error_message is not None:
+            update_fields.append('error_message = ?')
+            params.append(error_message)
+
+        params.append(trade_id)
+
+        cursor.execute(f'''
+            UPDATE exchange_trades SET {', '.join(update_fields)}
+            WHERE id = ?
+        ''', params)
+
+        conn.commit()
+        conn.close()
+
+    def get_exchange_trades(self, model_id: int, limit: int = 50) -> List[Dict]:
+        """Get exchange trades history"""
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT * FROM exchange_trades WHERE model_id = ?
+            ORDER BY timestamp DESC LIMIT ?
+        ''', (model_id, limit))
+        rows = cursor.fetchall()
+        conn.close()
+        return [dict(row) for row in rows]

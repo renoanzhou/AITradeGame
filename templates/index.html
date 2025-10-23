@@ -183,6 +183,54 @@
                     <label>初始资金</label>
                     <input type="number" id="initialCapital" value="100000" class="form-input">
                 </div>
+
+                <!-- Trading Configuration -->
+                <div class="form-section">
+                    <h4>交易配置</h4>
+                    <div class="form-group">
+                        <label>交易模式</label>
+                        <select id="tradingMode" class="form-input">
+                            <option value="simulation">模拟交易</option>
+                            <option value="real">真实交易</option>
+                        </select>
+                    </div>
+
+                    <div id="realTradingConfig" style="display: none;">
+                        <div class="form-group">
+                            <label>交易所</label>
+                            <select id="exchangeName" class="form-input">
+                                <option value="">请选择交易所</option>
+                                <option value="binance">币安 (Binance)</option>
+                                <option value="okx">欧易 (OKX)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>交易所API密钥</label>
+                            <input type="password" id="exchangeApiKey" placeholder="输入交易所API密钥" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label>交易所API Secret</label>
+                            <input type="password" id="exchangeApiSecret" placeholder="输入交易所API Secret" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label>最大交易金额 (USD)</label>
+                            <input type="number" id="maxTradeAmount" value="1000" min="10" class="form-input">
+                            <small class="form-hint">单笔交易的最大金额，用于风险控制</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="tradingEnabled">
+                                <span class="checkmark"></span>
+                                启用真实交易
+                            </label>
+                            <small class="form-hint warning">⚠️ 请谨慎使用真实交易，建议先在测试网验证</small>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button class="btn-secondary" id="cancelBtn">取消</button>
